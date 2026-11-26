@@ -1,3 +1,5 @@
+using SQLiteNetExtensions.Attributes;
+
 namespace PlayWithSQLITE.Models;
 
 // 💡 שלב 1 (ראו מדריך 01 ותרשים ERD):
@@ -15,6 +17,7 @@ public class Enrollment
 
     // 💡 מפתח זר שני (Foreign Key):
     // מצביע לטבלת הקורסים. איזה מאפיין מסמן אותו כמפתח זר ולאיזה טיפוס ישות?
+    [ForeignKey(typeof(Course))]
     public int CourseId { get; set; }
 
     public DateTime EnrollmentDate { get; set; } = DateTime.Now;
@@ -28,6 +31,8 @@ public class Enrollment
     // 💡 מאפייני ניווט בצד ה-N של שני הקשרים (רבים-ליחיד):
     // כל רשומת רישום שייכת לתלמיד אחד ולקורס אחד.
     // איזה מאפיין של SQLiteNetExtensions מגדירים מעל כל אחד משני המאפיינים הבאים?
+    [ManyToOne(CascadeOperations = CascadeOperation.CascadeRead)]
     public Student? Student { get; set; }
+
     public Course? Course { get; set; }
 }
