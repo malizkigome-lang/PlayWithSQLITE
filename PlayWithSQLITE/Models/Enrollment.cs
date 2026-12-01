@@ -1,3 +1,4 @@
+using SQLite;
 using SQLiteNetExtensions.Attributes;
 
 namespace PlayWithSQLITE.Models;
@@ -6,13 +7,17 @@ namespace PlayWithSQLITE.Models;
 // - אילו מרחבי שמות (using directives) יש לייבא?
 // - מחלקה זו היא טבלת הגישור (Junction Table) השוברת את קשר ה-M:N בין Students ל-Courses.
 //   כיצד ממפים אותה לטבלה בשם "Enrollments"?
+
+[Table("Enrollments")]  
 public class Enrollment
 {
     // 💡 מפתח ראשי ומספור אוטומטי של רשומת הרישום:
+    [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
 
     // 💡 מפתח זר ראשון (Foreign Key):
     // מצביע לטבלת התלמידים. איזה מאפיין מסמן אותו כמפתח זר ולאיזה טיפוס ישות?
+    [ForeignKey(typeof(Student))]
     public int StudentId { get; set; }
 
     // 💡 מפתח זר שני (Foreign Key):
@@ -33,6 +38,7 @@ public class Enrollment
     // איזה מאפיין של SQLiteNetExtensions מגדירים מעל כל אחד משני המאפיינים הבאים?
     [ManyToOne(CascadeOperations = CascadeOperation.CascadeRead)]
     public Student? Student { get; set; }
-
+    
+    [ManyToOne(CascadeOperations = CascadeOperation.CascadeRead)]   
     public Course? Course { get; set; }
 }

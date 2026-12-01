@@ -4,6 +4,10 @@ namespace PlayWithSQLITE;
 /// מחלקה סטטית לריכוז קבועי ההגדרה של מסד הנתונים (מיקום הקובץ והרשאות הפתיחה).
 /// ראו מדריך 02: מחלקת Constants, הבנת IDatabaseService ומימוש CRUD.
 /// </summary>
+using SQLite;
+
+
+
 public static class Constants
 {
     // 💡 שלב 2 - שם קובץ מסד הנתונים:
@@ -19,4 +23,11 @@ public static class Constants
     // 💡 שלב 2 - הנתיב המלא לקובץ במכשיר:
     // הגדירו מאפיין סטטי DatabasePath שמחבר בצורה חוצת-פלטפורמות (Path.Combine)
     // בין תיקיית הנתונים המבודדת של האפליקציה ב-MAUI (איזו תכונה ב-FileSystem מספקת זאת?) לבין DatabaseFilename.
+    public const string DatabaseFilename = "SchoolLms.db3";
+    public const SQLiteOpenFlags Flags =
+        SQLiteOpenFlags.ReadWrite |
+        SQLiteOpenFlags.Create |
+        SQLiteOpenFlags.SharedCache;
+
+    public static string DatabasePath => Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
 }

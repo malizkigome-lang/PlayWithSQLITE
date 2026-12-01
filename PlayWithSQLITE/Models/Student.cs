@@ -6,6 +6,7 @@ namespace PlayWithSQLITE.Models;
 // 💡 שלב 1 (ראו מדריך 01 ותרשים ERD):
 // - אילו מרחבי שמות (using directives) יש לייבא לאחר התקנת החבילות?
 // - כיצד ממפים מחלקה זו לטבלה בשם "Students"?
+[Table("Students")]
 public class Student
 {
     // 💡 מפתח ראשי ומספור אוטומטי: אילו מאפיינים נדרשים?
@@ -13,10 +14,10 @@ public class Student
     public int Id { get; set; }
 
     // 💡 שדות חובה באורך מקסימלי של 50 תווים כל אחד:
-    [NotNull, MaxLength(50)]
+    [MaxLength(50)]
     public string FirstName { get; set; } = string.Empty;
 
-    [NotNull, MaxLength(50)]
+    [MaxLength(50)]
     public string LastName { get; set; } = string.Empty;
 
     // 💡 אילוץ ייחודיות + שדה חובה + הגבלת אורך (100):
