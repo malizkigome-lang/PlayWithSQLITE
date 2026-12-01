@@ -227,9 +227,13 @@ public class DatabaseService : IDatabaseService
         // 💡 Delete:
         // בשלב 2: מחיקת המורה מהטבלה.
         // בשלב 3: כיצד מונעים רשומות יתומות (Orphan Records) של קורסים שהיו משויכים למורה?
-        foreach(var course in courses) 
-            DeleteCourseAsync(course);
-        return await _database!.DeleteAsync(teacher);
+       await InitDBAsync();
+       var courses = await _database!.Table<Course>().Where(c => c.TeacherId == teacher.Id).ToListAsync();
+        foreach (var course in courses)
+        {
+            await DeleteCourseAsync(course);
+        }
+        return await _database.DeleteAsync(teacher);
     }
 
     // ==========================================
@@ -252,18 +256,34 @@ public class DatabaseService : IDatabaseService
     public async Task<Course?> GetCourseByIdAsync(int id, bool includeRelations = true)
     {
         // 💡 שליפת קורס בודד לפי Id (עם או ללא קשרי גומלין).
-        return await Task.FromResult<Course?>(null);
+        await InitDBAsync();
+        if(includeRelations)
+        {
+            try
+            {
+                return await _database.GetWithChildrenAsync<Course>(id);
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
+        return await _database!.Table<Course>().FirstOrDefaultAsync(c => c.Id == id);
     }
 
     public async Task<int> SaveCourseAsync(Course course)
     {
         // 💡 שמירת קורס חדש או עדכון קורס קיים (Upsert).
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        if(course.Id != 0)
+            return await _database!.UpdateAsync(course);
+        return await _database!.InsertAsync(course);
     }
 
     public async Task<int> DeleteCourseAsync(Course course)
     {
         // 💡 מחיקת קורס (ובשלב 3 — ניקוי רשומות ה-Enrollment המקושרות אליו).
+        await InitDBAsync();
         var enrollments = await _database!.Table<Enrollment>().Where(e => e.CourseId == course.Id).ToListAsync();
         foreach (var enrollment in enrollments)
         {
@@ -295,6 +315,17 @@ public class DatabaseService : IDatabaseService
     public async Task<Student?> GetStudentByIdAsync(int id, bool includeCourses = false)
     {
         await InitDBAsync();
+        if(includeCourses)
+        {
+            try
+            {
+                return await _database.GetWithChildrenAsync<Student>(id);
+            }
+            catch (InvalidOperationException)
+            {
+                return null;
+            }
+        }
         return await _database!.Table<Student>().FirstOrDefaultAsync(s => s.Id == id);
     }
 
@@ -309,6 +340,11 @@ public class DatabaseService : IDatabaseService
     public async Task<int> DeleteStudentAsync(Student student)
     {
         await InitDBAsync();
+        var enrollments = await _database!.Table<Enrollment>().Where(e => e.StudentId == student.Id).ToListAsync();
+        foreach (var enrollment in enrollments)
+        {
+            await _database!.DeleteAsync(enrollment);
+        }
         return await _database!.DeleteAsync(student);
     }
 
@@ -319,6 +355,7 @@ public class DatabaseService : IDatabaseService
     public async Task<List<Enrollment>> GetEnrollmentsAsync()
     {
         // 💡 שליפת כל הרישומים כולל ישויות הניווט (Student ו-Course).
+        await InitDBAsync();
         return await _database!.GetAllWithChildrenAsync<Enrollment>();
     }
 
@@ -347,13 +384,25 @@ public class DatabaseService : IDatabaseService
     public async Task<int> UpdateEnrollmentGradeAsync(int enrollmentId, double grade)
     {
         // 💡 עדכון ציון של רישום קיים לפי enrollmentId.
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        var enrollment = await _database!.Table<Enrollment>().FirstOrDefaultAsync(e => e.Id == enrollmentId);
+        if(enrollment== null)
+            return 0;
+        enrollment.Grade = grade;
+        return await _database.UpdateAsync(enrollment);
     }
 
     public async Task<int> RemoveEnrollmentAsync(int studentId, int courseId)
     {
         // 💡 הסרת רישום של תלמיד מקורס מסוים.
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        var enrollment = await _database!.Table<Enrollment>()
+            .FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId);
+        if(enrollment != null)
+        {
+            return await _database.DeleteAsync(existing);
+        }
+        return 0;
     }
 
     // ==========================================
