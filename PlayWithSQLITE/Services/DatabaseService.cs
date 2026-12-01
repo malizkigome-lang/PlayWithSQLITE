@@ -65,9 +65,6 @@ public class DatabaseService : IDatabaseService
         await _database.CreateTableAsync<Teacher>();
         await _database.CreateTableAsync<Course>();
         await _database.CreateTableAsync<Student>();
-   
-    await _database.CreateTableAsync<Enrollment>();
-    await Task.CompletedTask;
     }
 
     public async Task ClearAllDataAsync()
@@ -79,9 +76,7 @@ public class DatabaseService : IDatabaseService
             await _database!.DeleteAllAsync<Enrollment>();
             await _database.DeleteAllAsync<Course>();
             await _database.DeleteAllAsync<Student>();
-        
-        await _database.DeleteAllAsync<Teacher>();
-        await Task.CompletedTask;
+            await _database.DeleteAllAsync<Teacher>();
     }
 
     public async Task SeedSampleDataAsync()
@@ -157,20 +152,20 @@ public class DatabaseService : IDatabaseService
             new() {FirstName="אורי", LastName="אלון", Email="ori@students.org", GradeLevel=10, BirthDate=new DateTime(2010, 5, 30) },
             new() {FirstName="רוני", LastName="פרץ", Email="roni@students.org", GradeLevel=10, BirthDate=new DateTime(2010, 9, 18) },
              };
-        foreach (var s in students) await _database.InsertAsync(s);
+        foreach (var s in student1) await _database.InsertAsync(s);
 
-        await enrollments = new List<Enrollment>
+        List<Enrollment> enrollments = new List<Enrollment>
             {
-                new() { StudentId = students[0].Id, CourseId = course1.Id, Grade = 95, IsPaid =true },
-                new() { StudentId = students[0].Id, CourseId = course2.Id, Grade = 88, IsPaid =true },
-                new() { StudentId = students[1].Id, CourseId = course1.Id, Grade = 92, IsPaid =true },
-                new() { StudentId = students[1].Id, CourseId = course3.Id, Grade = 85, IsPaid =true },
-                new() { StudentId = students[2].Id, CourseId = course1.Id, Grade = 78, IsPaid =true },
-                new() { StudentId = students[2].Id, CourseId = course4.Id, Grade = 91, IsPaid =false },
-                new() { StudentId = students[3].Id, CourseId = course2.Id, Grade = 97, IsPaid =true },
-                new() { StudentId = students[3].Id, CourseId = course3.Id, Grade = 94, IsPaid =true },
-                new() { StudentId = students[4].Id, CourseId = course4.Id, Grade = 82, IsPaid =true },
-                new() { StudentId = students[5].Id, CourseId = course1.Id, Grade = 89, IsPaid =true }
+                new() { StudentId = student1[0].Id, CourseId = course1.Id, Grade = 95, IsPaid =true },
+                new() { StudentId = student1[0].Id, CourseId = course2.Id, Grade = 88, IsPaid =true },
+                new() { StudentId = student1[1].Id, CourseId = course1.Id, Grade = 92, IsPaid =true },
+                new() { StudentId = student1[1].Id, CourseId = course3.Id, Grade = 85, IsPaid =true },
+                new() { StudentId = student1[2].Id, CourseId = course1.Id, Grade = 78, IsPaid =true },
+                new() { StudentId = student1[2].Id, CourseId = course4.Id, Grade = 91, IsPaid =false },
+                new() { StudentId = student1[3].Id, CourseId = course2.Id, Grade = 97, IsPaid =true },
+                new() { StudentId = student1[3].Id, CourseId = course3.Id, Grade = 94, IsPaid =true },
+                new() { StudentId = student1[4].Id, CourseId = course4.Id, Grade = 82, IsPaid =true },
+                new() { StudentId = student1[5].Id, CourseId = course1.Id, Grade = 89, IsPaid =true }
                 };
         foreach (var e in enrollments) await _database.InsertAsync(e);
     }
