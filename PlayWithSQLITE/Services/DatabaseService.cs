@@ -2,6 +2,7 @@ using PlayWithSQLITE.Models;
 using PlayWithSQLITE.Models.DTOs;
 using SQLite;
 using System.Diagnostics;
+using SQLiteNetExtensionsAsync.Extensions;
 
 
 namespace PlayWithSQLITE.Services;
@@ -264,44 +265,38 @@ public class DatabaseService : IDatabaseService
 
     public async Task<List<Student>> GetStudentsAsync(int skip = 0, int take = 20)
     {
-        // 💡 שלב 2: שליפת תלמידים ממוינים לפי שם משפחה ושם פרטי.
-        // 💡 שלב 4 (דפדוף / Pagination): הוספת Skip ו-Take לאחר המיון (מדוע המיון חייב לבוא לפני Skip?).
         await InitDBAsync();
-
+        // ׳‘׳©׳׳‘ 4 ׳ ׳•׳¡׳™׳£ Skip(skip) ׳•-Take(take) ׳׳“׳₪׳“׳•׳£
         return await _database!.Table<Student>()
             .OrderBy(s => s.LastName)
             .ThenBy(s => s.FirstName)
-            .Skip(skip)
-            .Take(take)
             .ToListAsync();
     }
 
     public async Task<int> GetStudentsCountAsync()
     {
-        // 💡 ספירה (COUNT): באיזו מתודה אסינכרונית סופרים את סך כל התלמידים בטבלה?
         await InitDBAsync();
         return await _database!.Table<Student>().CountAsync();
     }
 
     public async Task<Student?> GetStudentByIdAsync(int id, bool includeCourses = false)
     {
-        // 💡 שליפת תלמיד לפי Id (ועם קורסיו כאשר includeCourses == true).
         await InitDBAsync();
-
-
-
+        return await _database!.Table<Student>().FirstOrDefaultAsync(s => s.Id == id);
     }
 
     public async Task<int> SaveStudentAsync(Student student)
     {
-        // 💡 שמירת תלמיד חדש או עדכון תלמיד קיים (Upsert).
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        if (student.Id != 0)
+            return await _database!.UpdateAsync(student);
+        return await _database!.InsertAsync(student);
     }
 
     public async Task<int> DeleteStudentAsync(Student student)
     {
-        // 💡 מחיקת תלמיד (ובשלב 3 — מחיקת רישומיו כדי למנוע רשומות יתומות).
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        return await _database!.DeleteAsync(student);
     }
 
     // ==========================================
