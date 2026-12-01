@@ -195,10 +195,20 @@ public class DatabaseService : IDatabaseService
         // 💡 Read By Id:
         // בשלב 2: שליפת מורה יחיד לפי Id.
         // בשלב 3: כאשר includeCourses == true, באיזו מתודת הרחבה נשתמש לטעינת המורה יחד עם קורסיו (1:N)?
-
         await InitDBAsync();
-        return await _database!.Table<Teacher>()
-        .FirstOrDefaultAsync(t => t.Id == id);
+        if (includeCourses)
+        {
+            try
+            {
+                return await _database.GetWithChildrenAsync<Teacher>(id);
+            }
+            catch (InvalidOperationException) 
+            {
+                return null;
+            }
+        }
+        return await _database!.Table<Teacher>().FirstOrDefaultAsync(t => t.Id == id);
+
     }
 
     public async Task<int> SaveTeacherAsync(Teacher teacher)
@@ -217,9 +227,9 @@ public class DatabaseService : IDatabaseService
         // 💡 Delete:
         // בשלב 2: מחיקת המורה מהטבלה.
         // בשלב 3: כיצד מונעים רשומות יתומות (Orphan Records) של קורסים שהיו משויכים למורה?
-        await InitDBAsync();
+        foreach(var course in courses) 
+            DeleteCourseAsync(course);
         return await _database!.DeleteAsync(teacher);
-
     }
 
     // ==========================================
@@ -231,9 +241,12 @@ public class DatabaseService : IDatabaseService
         // 💡 שלב 2: שליפת כל הקורסים ממוינים לפי Title.
         // 💡 שלב 3: כאשר includeRelations == true, טעינת הקורסים יחד עם המורה והתלמידים המקושרים.
         await InitDBAsync();
-        return await _database!.Table<Course>()
-        .OrderBy(c => c.Title)
-        .ToListAsync();
+        if (includeRelations)
+        {
+            var courses = await _database!.GetAllWithChildrenAsync<Course>();
+            return courses.OrderBy(c => c.Title).ToList();
+        }
+        return await _database!.Table<Course>().OrderBy(c => c.Title).ToListAsync();
     }
 
     public async Task<Course?> GetCourseByIdAsync(int id, bool includeRelations = true)
@@ -251,7 +264,12 @@ public class DatabaseService : IDatabaseService
     public async Task<int> DeleteCourseAsync(Course course)
     {
         // 💡 מחיקת קורס (ובשלב 3 — ניקוי רשומות ה-Enrollment המקושרות אליו).
-        return await Task.FromResult(0);
+        var enrollments = await _database!.Table<Enrollment>().Where(e => e.CourseId == course.Id).ToListAsync();
+        foreach (var enrollment in enrollments)
+        {
+            await _database!.DeleteAsync(enrollment);
+        }
+        return await _database!.DeleteAsync(course);
     }
 
     // ==========================================
@@ -301,14 +319,29 @@ public class DatabaseService : IDatabaseService
     public async Task<List<Enrollment>> GetEnrollmentsAsync()
     {
         // 💡 שליפת כל הרישומים כולל ישויות הניווט (Student ו-Course).
-        return await Task.FromResult(new List<Enrollment>());
+        return await _database!.GetAllWithChildrenAsync<Enrollment>();
     }
 
     public async Task<int> EnrollStudentAsync(int studentId, int courseId, double? grade = null)
     {
         // 💡 רישום תלמיד לקורס (טבלת גישור M:N):
         // כיצד בודקים קודם אם התלמיד כבר רשום לאותו קורס (כדי לעדכן ציון במקום ליצור כפילות)?
-        return await Task.FromResult(0);
+        var existingEnrollment = await _database!.Table<Enrollment>()
+            .FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId);
+        if (existingEnrollment != null)
+        {
+            existingEnrollment.Grade = grade;
+            return await _database.UpdateAsync(existingEnrollment);
+        }
+        var enrollment = new Enrollment
+        {
+            StudentId = studentId,
+            CourseId = courseId,
+            Grade = grade,
+            EnrollmentDate = DateTime.Now,
+            IsPaid = true
+        };
+        return await _database.InsertAsync(enrollment);
     }
 
     public async Task<int> UpdateEnrollmentGradeAsync(int enrollmentId, double grade)
