@@ -266,19 +266,30 @@ public class DatabaseService : IDatabaseService
     {
         // 💡 שלב 2: שליפת תלמידים ממוינים לפי שם משפחה ושם פרטי.
         // 💡 שלב 4 (דפדוף / Pagination): הוספת Skip ו-Take לאחר המיון (מדוע המיון חייב לבוא לפני Skip?).
-        return await Task.FromResult(new List<Student>());
+        await InitDBAsync();
+
+        return await _database!.Table<Student>()
+            .OrderBy(s => s.LastName)
+            .ThenBy(s => s.FirstName)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync();
     }
 
     public async Task<int> GetStudentsCountAsync()
     {
         // 💡 ספירה (COUNT): באיזו מתודה אסינכרונית סופרים את סך כל התלמידים בטבלה?
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        return await _database!.Table<Student>().CountAsync();
     }
 
     public async Task<Student?> GetStudentByIdAsync(int id, bool includeCourses = false)
     {
         // 💡 שליפת תלמיד לפי Id (ועם קורסיו כאשר includeCourses == true).
-        return await Task.FromResult<Student?>(null);
+        await InitDBAsync();
+
+
+
     }
 
     public async Task<int> SaveStudentAsync(Student student)
