@@ -415,7 +415,7 @@ public class DatabaseService : IDatabaseService
         // 1. איזה JOIN מבטיח שגם קורס ללא תלמידים יופיע בדוח?
         // 2. מדוע סופרים COUNT(e.Id) ולא COUNT(*)?
         // 3. לפי אילו עמודות מקבצים ב-GROUP BY, ואיך ממפים את התוצאה ל-DTO בעזרת QueryAsync?
-        return await Task.FromResult(new List<CourseGradeSummary>());
+        
     }
 
     public async Task<List<StudentTranscriptItem>> GetStudentTranscriptAsync(int studentId)
