@@ -303,6 +303,8 @@ public class DatabaseService : IDatabaseService
         return await _database!.Table<Student>()
             .OrderBy(s => s.LastName)
             .ThenBy(s => s.FirstName)
+            .Skip(skip)
+            .Take(take)
             .ToListAsync();
     }
 
@@ -415,7 +417,21 @@ public class DatabaseService : IDatabaseService
         // 1. איזה JOIN מבטיח שגם קורס ללא תלמידים יופיע בדוח?
         // 2. מדוע סופרים COUNT(e.Id) ולא COUNT(*)?
         // 3. לפי אילו עמודות מקבצים ב-GROUP BY, ואיך ממפים את התוצאה ל-DTO בעזרת QueryAsync?
-        
+        await InitDBAsync();
+        const string query = @"
+            SELECT c.Id AS CourseId, c.Title AS CourseTitle,
+                  IFNULL(t.FullName, 'ללא מורה') AS TeacherName,
+                    COUNT(e.Id) AS StudentCount,
+                    IFNULL(AVG(e.Grade), 0.0) AS AverageGrade,
+                    IFNULL(MAX(e.Grade), 0.0) AS MaxGrade,
+                    IFNULL(MIN(e.Grade), 0.0) AS MinGrade
+            FROM Courses c
+            LEFT JOIN Teachers t ON c.TeacherId = t.Id
+            LEFT JOIN Enrollments e ON c.Id = e.CourseId
+            GROUP BY c.Id, c.Title, c.Credits
+            ORDER BY c.Title;
+        ";
+        return await _database!.QueryAsync<CourseGradeSummary>(query);
     }
 
     public async Task<List<StudentTranscriptItem>> GetStudentTranscriptAsync(int studentId)
@@ -423,20 +439,48 @@ public class DatabaseService : IDatabaseService
         // 💡 גיליון ציונים אישי (חיבור 4 טבלאות):
         // חברו בין Enrollments, Students, Courses ו-Teachers (שימו לב מתי INNER JOIN ומתי LEFT JOIN),
         // וסננו לפי studentId באמצעות פרמטר בטוח (?) נגד SQL Injection.
-        return await Task.FromResult(new List<StudentTranscriptItem>());
+        await InitDBAsync();
+        const string query = @"
+            SELECT e.Id AS StudentId,(s.FirstName || ' ' || s.LastName) AS StudentFullName,
+                   c.Title AS CourseTitle, c.Credits AS CourseCredits,
+                   IFNULL(t.FullName, 'ללא מורה') AS TeacherName,
+                   e.Grade AS Grade, e.IsPaid AS IsPaid
+
+            FROM Enrollments e
+            INNER JOIN Students s ON e.StudentId = s.Id
+            INNER JOIN Courses c ON e.CourseId = c.Id
+            LEFT JOIN Teachers t ON c.TeacherId = t.Id
+            WHERE e.StudentId = ?
+            ORDER BY c.Title;
+        ";
+        return await _database!.QueryAsync<StudentTranscriptItem>(query, studentId);
     }
 
     public async Task<List<GradeLevelCount>> GetStudentDistributionByGradeLevelAsync()
     {
         // 💡 התפלגות שכבות (GROUP BY + COUNT):
         // קבצו את טבלת Students לפי GradeLevel וספרו כמה תלמידים יש בכל שכבה.
-        return await Task.FromResult(new List<GradeLevelCount>());
+        await InitDBAsync();
+        const string query = @"
+            SELECT GradeLevel, COUNT(Id) AS StudentCount
+            FROM Students
+            GROUP BY GradeLevel
+            ORDER BY GradeLevel;
+        ";
+        return await _database!.QueryAsync<GradeLevelCount>(query);
     }
 
     public async Task<int> GetTotalCreditsForStudentAsync(int studentId)
     {
         // 💡 חישוב סכום סקלרי (INNER JOIN + SUM + ExecuteScalarAsync):
         // חברו בין Enrollments ל-Courses, סננו לפי studentId, וחשבו את סכום ה-Credits (עם IFNULL למקרה של 0 קורסים).
-        return await Task.FromResult(0);
+        await InitDBAsync();
+        const string query = @"
+            SELECT IFNULL(SUM(c.Credits), 0)
+            FROM Enrollments e
+            INNER JOIN Courses c ON e.CourseId = c.Id
+            WHERE e.StudentId = ?;
+        ";
+        return await _database!.ExecuteScalarAsync<int>(query, studentId);
     }
 }
