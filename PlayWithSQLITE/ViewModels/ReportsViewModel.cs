@@ -78,7 +78,7 @@ public class ReportsViewModel : BaseViewModel
 
             StatusMessage = $"נטענו {CourseSummaries.Count} דוחות ו-{GradeDistributions.Count} תפלגות.";
         }
-        catch
+        catch (Exception ex)
         {
             StatusMessage = $"שגיאה בטעינת הדוחות: {ex.Message}";
 

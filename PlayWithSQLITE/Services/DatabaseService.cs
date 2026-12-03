@@ -402,7 +402,7 @@ public class DatabaseService : IDatabaseService
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == courseId);
         if(enrollment != null)
         {
-            return await _database.DeleteAsync(existing);
+            return await _database.DeleteAsync(enrollment);
         }
         return 0;
     }

@@ -162,6 +162,16 @@ public class StudentsViewModel : BaseViewModel
         DeleteStudentCommand = new Command<Student>(async (student) => await DeleteStudentAsync(student));
     }
 
+    private bool CanPrevPage()
+    {
+        return CurrentPage > 1;
+    }
+
+    private bool CanNextPage()
+    {
+        return CurrentPage < TotalPages;
+    }
+
     private bool CanAddStudent()
     {
         return !string.IsNullOrWhiteSpace(NewFirstName) &&
